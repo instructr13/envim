@@ -5,8 +5,9 @@ return {
     event = "VeryLazy",
 
     opts = {
-      -- foldtext.nvim renders fold lines
+      -- folds are set by base.lsp and core.treesitter; foldtext.nvim renders
       foldtext = { enabled = false },
+      useLspFoldsWithTreesitterFallback = { enabled = false },
     },
   },
 }
