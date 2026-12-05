@@ -91,6 +91,13 @@ return {
     end,
   },
   {
+    "chrisgrieser/nvim-various-textobjs",
+
+    lazy = true,
+
+    keys = C.various_textobjs_keys(),
+  },
+  {
     "nvim-mini/mini.operators",
 
     event = "VeryLazy",

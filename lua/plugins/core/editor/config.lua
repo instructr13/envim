@@ -9,6 +9,44 @@ function M.spider_init()
       require("spider").motion(key)
     end, "Spider-" .. key)
   end
+
+  -- spider does not keep the built-in `cw` == `ce` rule
+  require("base.utils.keymap").keymap("n", "cw", "ce", "Change Word", {
+    remap = true,
+  })
+end
+
+function M.various_textobjs_keys()
+  local keys = {}
+
+  ---@param lhs string
+  ---@param call string
+  ---@param desc string
+  local function add(lhs, call, desc)
+    keys[#keys + 1] = {
+      lhs,
+      ('<cmd>lua require("various-textobjs").%s<cr>'):format(call),
+      mode = { "o", "x" },
+      desc = desc,
+    }
+  end
+
+  add("ii", 'indentation("inner", "inner")', "Indentation")
+  add("ai", 'indentation("outer", "inner")', "Indentation with start border")
+  add("aI", 'indentation("outer", "outer")', "Indentation with borders")
+  add("iS", 'subword("inner")', "Subword")
+  add("aS", 'subword("outer")', "Subword with separator")
+  add("iv", 'value("inner")', "Value")
+  add("av", 'value("outer")', "Value with separator")
+  add("ik", 'key("inner")', "Key")
+  add("ak", 'key("outer")', "Key with separator")
+  add("iz", 'closedFold("inner")', "Closed fold")
+  add("az", 'closedFold("outer")', "Closed fold with next line")
+  add("im", 'chainMember("inner")', "Chain member")
+  add("am", 'chainMember("outer")', "Chain member with separator")
+  add("gL", "url()", "URL")
+
+  return keys
 end
 
 function M.dial_init()
