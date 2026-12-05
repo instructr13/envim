@@ -213,7 +213,7 @@ return {
     lazy = true,
 
     -- Default mappings of the plugin
-    keys = { "q", "<C-q>", "cq", "dq", "yq", "##" },
+    keys = { "q", "Q", "<C-q>", "cq", "dq", "yq", "##" },
 
     opts = {
       lessNotifications = true,
