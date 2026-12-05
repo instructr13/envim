@@ -36,8 +36,9 @@ return {
       keymap = vim.tbl_extend("error", C.blink_accept_keys(), {
         preset = "enter",
 
-        -- For tabout.nvim
-        ["<Tab>"] = { "snippet_forward", "fallback_to_mappings" },
+        -- Owned by mini.keymap (snippet jump and stepping out of pairs)
+        ["<Tab>"] = {},
+        ["<S-Tab>"] = {},
 
         ["<C-u>"] = { "scroll_documentation_up", "fallback" },
         ["<C-d>"] = { "scroll_documentation_down", "fallback" },
@@ -228,16 +229,17 @@ return {
     opts = {},
   },
   {
-    "abecodes/tabout.nvim",
+    -- <Tab> / <S-Tab>: snippet jump, else step over a closing / opening
+    -- character. <CR> and <BS> are left to ultimate-autopair
+    "nvim-mini/mini.keymap",
 
     lazy = true,
 
     event = "InsertEnter",
 
-    opts = {
-      enable_backwards = false,
-      completion = false,
-    },
+    config = function()
+      C.tab_init()
+    end,
   },
   {
     -- Re-indent linewise pastes to fit the destination

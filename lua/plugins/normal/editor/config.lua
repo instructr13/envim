@@ -7,6 +7,61 @@ local path_cmdline_types = {
   dir_in_path = true,
 }
 
+local closers = {
+  [")"] = true,
+  ["]"] = true,
+  ["}"] = true,
+  ['"'] = true,
+  ["'"] = true,
+  ["`"] = true,
+}
+
+local openers = {
+  ["("] = true,
+  ["["] = true,
+  ["{"] = true,
+  ['"'] = true,
+  ["'"] = true,
+  ["`"] = true,
+}
+
+-- Step over the character next to the cursor. Unlike mini.keymap's
+-- jump_after_close it never searches ahead, so <Tab> keeps indenting
+---@param set table<string, boolean>
+---@param offset integer 0: character after the cursor, -1: before it
+---@param key string
+local function step_over(set, offset, key)
+  return {
+    condition = function()
+      if vim.fn.mode() ~= "i" then
+        return false
+      end
+
+      local col = vim.fn.col(".") + offset
+
+      return col >= 1
+        and set[vim.api.nvim_get_current_line():sub(col, col)] == true
+    end,
+    action = function()
+      return key
+    end,
+  }
+end
+
+function M.tab_init()
+  local map_multistep = require("mini.keymap").map_multistep
+
+  map_multistep({ "i", "s" }, "<Tab>", {
+    "vimsnippet_next",
+    step_over(closers, 0, "<Right>"),
+  }, { desc = "Next snippet tabstop or step out of pair" })
+
+  map_multistep({ "i", "s" }, "<S-Tab>", {
+    "vimsnippet_prev",
+    step_over(openers, -1, "<Left>"),
+  }, { desc = "Previous snippet tabstop or step into pair" })
+end
+
 -- <A-1> .. <A-9>, <A-0>: accept the Nth completion item
 ---@return table<string, table>
 function M.blink_accept_keys()
