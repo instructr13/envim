@@ -129,42 +129,19 @@ return {
   {
     "nvim-mini/mini.surround",
 
-    -- vim-surround style keys, leaving `s` to flash.nvim
     keys = {
-      { "ys", mode = "n", desc = "Add surrounding" },
-      { "ds", desc = "Delete surrounding" },
-      { "cs", desc = "Replace surrounding" },
-      { "yss", "ys_", remap = true, desc = "Surround line" },
-      {
-        "S",
-        ":<C-u>lua MiniSurround.add('visual')<cr>",
-        mode = "x",
-        silent = true,
-        desc = "Surround selection",
-      },
+      { "sa", mode = { "n", "x" }, desc = "Add surrounding" },
+      { "sd", desc = "Delete surrounding" },
+      { "sr", desc = "Replace surrounding" },
+      { "sf", desc = "Find surrounding (right)" },
+      { "sF", desc = "Find surrounding (left)" },
+      { "sh", desc = "Highlight surrounding" },
+      { "sn", desc = "Update surrounding search lines" },
     },
 
     opts = {
-      mappings = {
-        add = "ys",
-        delete = "ds",
-        replace = "cs",
-        find = "",
-        find_left = "",
-        highlight = "",
-        update_n_lines = "",
-        suffix_last = "",
-        suffix_next = "",
-      },
       search_method = "cover_or_next",
     },
-
-    config = function(_, opts)
-      require("mini.surround").setup(opts)
-
-      -- `ys` in Visual mode would shadow `y`; use `S` instead
-      pcall(vim.keymap.del, "x", "ys")
-    end,
   },
   {
 
@@ -172,7 +149,8 @@ return {
 
     keys = {
       {
-        "s",
+        -- `s` belongs to mini.surround
+        "gz",
         mode = { "n", "x", "o" },
         function()
           require("flash").jump()
@@ -180,9 +158,8 @@ return {
         desc = "Flash",
       },
       {
-        -- Visual `S` belongs to mini.surround
         "S",
-        mode = { "n", "o" },
+        mode = { "n", "x", "o" },
         function()
           require("flash").treesitter()
         end,
