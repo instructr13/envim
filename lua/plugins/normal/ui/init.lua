@@ -147,7 +147,7 @@ return {
           },
           {
             sign = {
-              name = { ".*" }, -- table of lua patterns to match the sign name against
+              text = { ".*" }, -- extmark signs (vim.diagnostic) have no name
               auto = true,
               wrap = true,
             },
