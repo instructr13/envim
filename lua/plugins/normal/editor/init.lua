@@ -30,8 +30,17 @@ return {
       cmdline = {
         keymap = {
           preset = "cmdline",
+          ["<Left>"] = false,
+          ["<Right>"] = false,
         },
-        completion = { menu = { auto_show = true } },
+        completion = {
+          list = { selection = { preselect = false, auto_insert = true } },
+          menu = {
+            auto_show = function()
+              return vim.fn.getcmdtype() == ":"
+            end,
+          },
+        },
       },
       keymap = vim.tbl_extend("error", C.blink_accept_keys(), {
         preset = "enter",
