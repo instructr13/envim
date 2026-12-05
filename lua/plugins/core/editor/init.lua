@@ -81,6 +81,13 @@ return {
     },
   },
   {
+    "nvim-mini/mini.move",
+
+    event = "VeryLazy",
+
+    opts = {},
+  },
+  {
     "monaqa/dial.nvim",
 
     lazy = true,
