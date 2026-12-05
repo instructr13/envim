@@ -160,7 +160,7 @@ vim.opt.guicursor:append("n-v-c:blinkon1000-blinkoff1000")
 vim.opt.concealcursor = "nc"
 vim.opt.virtualedit = "block"
 
-vim.opt.formatoptions:remove("cro")
+vim.opt.formatoptions:remove({ "c", "r", "o" })
 vim.opt.formatoptions:append("1Mjlmnq")
 
 -- ftplugins re-add "cro" after FileType
