@@ -508,7 +508,7 @@ return {
     init = function()
       -- Defined at startup so tiny-glimmer (VeryLazy) wraps these mappings
       local function search_key(key)
-        vim.keymap.set("n", key, function()
+        require("base.utils.keymap").keymap("n", key, function()
           local ok, err = pcall(
             vim.cmd.normal,
             { args = { vim.v.count1 .. key .. "zv" }, bang = true }
@@ -527,7 +527,7 @@ return {
           end
 
           require("hlslens").start()
-        end, { desc = "Search " .. key })
+        end, "Search " .. key)
       end
 
       for _, key in ipairs({ "n", "N", "*", "#", "g*", "g#" }) do
