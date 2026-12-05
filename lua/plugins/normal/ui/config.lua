@@ -1063,8 +1063,7 @@ function M.statusline()
     end,
   })
 
-  -- Treesitter is not attached above this size (see CLAUDE.md)
-  local large_file = 100 * 1024
+  local large_file = require("base.constants.buffers").large_file
 
   local FileSize = {
     init = function(self)
@@ -1072,7 +1071,7 @@ function M.statusline()
         vim.b.file_size = fn.getfsize(api.nvim_buf_get_name(0))
       end
 
-      self.large = vim.b.file_size > large_file
+      self.large = vim.b.file_size >= large_file
       self.fsize = bi_fsize(vim.b.file_size)
     end,
 

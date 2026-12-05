@@ -26,6 +26,9 @@ local ignore_buf_change_filetypes =
     "oil",
   })
 
+-- Treesitter is not attached to files of this size or more
+M.large_file = 100 * 1024
+
 M.window = {
   quit_with_q = quit_with_q,
   ignore_buf_change_filetypes = ignore_buf_change_filetypes,

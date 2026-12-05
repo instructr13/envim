@@ -2,8 +2,6 @@ local M = {}
 
 local api, uv, treesitter = vim.api, vim.uv, vim.treesitter
 
-local max_filesize = 100 * 1024 -- 100 KB
-
 -- Parsers installed up front because plugins use them for injections
 local ensure_installed = {
   "regex",
@@ -18,7 +16,8 @@ local function is_large(buf)
   local name = api.nvim_buf_get_name(buf)
   local stat = name ~= "" and uv.fs_stat(name) or nil
 
-  return stat ~= nil and stat.size >= max_filesize
+  return stat ~= nil
+    and stat.size >= require("base.constants.buffers").large_file
 end
 
 local function attach(buf, lang)
