@@ -92,6 +92,7 @@ local function enable_features()
   vim.lsp.linked_editing_range.enable()
   vim.lsp.on_type_formatting.enable()
   vim.lsp.inline_completion.enable()
+  vim.lsp.document_color.enable()
 end
 
 ---@param client vim.lsp.Client
