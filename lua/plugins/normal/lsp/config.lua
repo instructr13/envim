@@ -212,17 +212,22 @@ function M.conform_init()
   })
 end
 
+local lock_files = {
+  ["package-lock.json"] = true,
+  ["pnpm-lock.yaml"] = true,
+  ["lazy-lock.json"] = true,
+  ["nvim-pack-lock.json"] = true,
+}
+
 function M.conform_format_on_save(bufnr)
   -- Skip formatter when saved with w!
   if vim.v.cmdbang == 1 then
     return
   end
 
-  local name = vim.api.nvim_buf_get_name(bufnr)
-  local basename = vim.fs.basename(name)
+  local basename = vim.fs.basename(vim.api.nvim_buf_get_name(bufnr))
 
-  if basename:match("%.lock$") or basename:match("%plock%p") then
-    -- do not format lock files
+  if basename:match("%.lock$") or lock_files[basename] then
     return nil
   end
 
