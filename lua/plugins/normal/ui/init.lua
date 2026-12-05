@@ -88,6 +88,36 @@ return {
     end,
   },
   {
+    "nvim-mini/mini.hipatterns",
+
+    lazy = true,
+
+    event = { "BufReadPost", "BufNewFile" },
+
+    opts = function()
+      return {
+        highlighters = {
+          hex_color = require("mini.hipatterns").gen_highlighter.hex_color(),
+        },
+      }
+    end,
+  },
+  {
+    "nvim-mini/mini.misc",
+
+    lazy = true,
+
+    keys = {
+      {
+        "<leader>wz",
+        function()
+          require("mini.misc").zoom()
+        end,
+        desc = "Zoom window",
+      },
+    },
+  },
+  {
     "luukvbaal/statuscol.nvim",
 
     dependencies = {
