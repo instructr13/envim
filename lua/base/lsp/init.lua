@@ -14,6 +14,30 @@ local function setup_diagnostic()
       virtual_lines = { current_line = true },
       virtual_text = false,
     })
+
+    -- The list is static: drop it once it can be stale or off screen
+    vim.api.nvim_create_autocmd(
+      { "CursorMoved", "InsertEnter", "DiagnosticChanged" },
+      {
+        group = vim.api.nvim_create_augroup(
+          "diagnostic_jump_lines" .. bufnr,
+          { clear = true }
+        ),
+        buffer = bufnr,
+        callback = function(e)
+          if
+            e.event == "CursorMoved"
+            and vim.api.nvim_win_get_cursor(0)[1] == diagnostic.lnum + 1
+          then
+            return
+          end
+
+          vim.diagnostic.hide(virt_lines_ns, bufnr)
+
+          return true
+        end,
+      }
+    )
   end
 
   vim.diagnostic.config({
