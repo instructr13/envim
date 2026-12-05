@@ -144,7 +144,6 @@ return {
     },
   },
   {
-
     "folke/flash.nvim",
 
     keys = {
@@ -195,7 +194,6 @@ return {
     },
   },
   {
-    -- Per-language commentstring for the built-in `gc`
     "folke/ts-comments.nvim",
 
     event = "VeryLazy",

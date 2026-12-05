@@ -2,7 +2,6 @@ local C = require("plugins.normal.ui.config")
 
 return {
   {
-    -- Colorscheme; colors are exposed to other modules through base.colors
     "catppuccin/nvim",
 
     name = "catppuccin",
@@ -52,8 +51,6 @@ return {
     end,
   },
   {
-    -- vim.notify, LSP progress, vim.ui.input/select, and editor messages on
-    -- top of ui2 (enabled in base.core.options)
     "dont-be-evil-company/juu.nvim",
 
     lazy = false,
@@ -75,7 +72,6 @@ return {
     },
   },
   {
-    -- Centered floating cmdline on top of ui2
     "rachartier/tiny-cmdline.nvim",
 
     lazy = false,
@@ -191,7 +187,6 @@ return {
     },
   },
   {
-    -- Per-window diagnostics summary, floating at the top right
     "b0o/incline.nvim",
 
     lazy = true,
@@ -203,14 +198,12 @@ return {
     end,
   },
   {
-    -- Statusline
     "rebelot/heirline.nvim",
 
     event = "BufEnter",
 
     dependencies = {
       {
-        -- Mode, file info, command info and virtual env building blocks
         "Zeioth/heirline-components.nvim",
 
         opts = {},
@@ -224,7 +217,6 @@ return {
     end,
   },
   {
-    -- Bufferline
     "akinsho/bufferline.nvim",
 
     version = "*",
@@ -314,7 +306,6 @@ return {
     opts = {
       preset = "helix",
 
-      -- <leader> is split by concern; keep this in sync with CLAUDE.md
       spec = {
         { "<leader>b", group = "Buffer" },
         { "<leader>c", group = "Code", mode = { "n", "x" } },
@@ -411,7 +402,6 @@ return {
     opts = {},
   },
   {
-    -- LSP / Treesitter / path breadcrumbs in the winbar
     "Bekaboo/dropbar.nvim",
 
     event = { "BufReadPost", "BufNewFile", "FileType" },
@@ -453,7 +443,6 @@ return {
     opts = {},
   },
   {
-    -- Show whitespace inside the Visual selection
     "mcauley-penney/visual-whitespace.nvim",
 
     event = "ModeChanged *:[vV\22]",
