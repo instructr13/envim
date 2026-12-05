@@ -45,6 +45,19 @@ local function has_parser(lang)
   return ok and added
 end
 
+local function has_cli()
+  if vim.fn.executable("tree-sitter") == 1 then
+    return true
+  end
+
+  vim.notify_once(
+    "tree-sitter CLI not found: parsers cannot be installed",
+    vim.log.levels.WARN
+  )
+
+  return false
+end
+
 -- Install the parser, then attach to every loaded buffer of that language
 local function install(lang)
   if pending[lang] or failed[lang] then
@@ -58,12 +71,7 @@ local function install(lang)
     return
   end
 
-  if vim.fn.executable("tree-sitter") == 0 then
-    vim.notify_once(
-      "tree-sitter CLI not found: parsers cannot be installed",
-      vim.log.levels.WARN
-    )
-
+  if not has_cli() then
     return
   end
 
@@ -100,7 +108,7 @@ function M.treesitter()
     end)
     :totable()
 
-  if #missing > 0 then
+  if #missing > 0 and has_cli() then
     require("nvim-treesitter").install(missing)
   end
 
