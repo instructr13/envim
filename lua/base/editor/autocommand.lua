@@ -25,7 +25,11 @@ api.nvim_create_autocmd("BufReadPost", {
     if
       e.buf ~= api.nvim_get_current_buf()
       or vim.bo[e.buf].buftype ~= ""
-      or vim.list_contains({ "gitcommit", "gitrebase" }, vim.bo[e.buf].filetype)
+      -- 'filetype' is not set yet at this point
+      or vim.list_contains(
+        { "gitcommit", "gitrebase" },
+        vim.filetype.match({ buf = e.buf })
+      )
     then
       return
     end
