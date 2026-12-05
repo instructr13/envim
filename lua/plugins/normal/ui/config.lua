@@ -418,7 +418,10 @@ function M.statusline()
         end,
       }),
 
-      update = "BufModifiedSet",
+      -- OptionSet is not triggered by 'modified' before Nvim 0.13, where
+      -- BufModifiedSet is removed in its favor
+      update = vim.fn.exists("##BufModifiedSet") == 1 and "BufModifiedSet"
+        or { "OptionSet", pattern = "modified" },
 
       provider = "\u{ebb4}",
       hl = function()
