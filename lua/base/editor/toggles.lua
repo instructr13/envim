@@ -1,6 +1,3 @@
--- a
--- b
--- c
 -- Single definition of the <leader>t toggles: the keymaps (base.editor.keymap)
 -- and the statusline's toggle area (plugins.normal.ui) both read from here.
 -- Plugin modules are only touched inside callbacks.
