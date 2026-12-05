@@ -179,7 +179,7 @@ return {
         function()
           require("flash").treesitter_search()
         end,
-        desc = "Treesiteer Search",
+        desc = "Treesitter Search",
       },
       "f",
       "F",
