@@ -182,6 +182,28 @@ return {
     opts = {},
   },
   {
+    -- Incremental :%s style substitution in the buffer (range-aware) or the
+    -- workspace. Rust regex: `(x)` / `$1` instead of `\(x\)` / `\1`
+    "chrisgrieser/nvim-rip-substitute",
+
+    lazy = true,
+
+    cmd = "RipSubstitute",
+
+    keys = {
+      {
+        "<leader>ss",
+        function()
+          require("rip-substitute").sub()
+        end,
+        mode = { "n", "x" },
+        desc = "Substitute (incremental)",
+      },
+    },
+
+    opts = {},
+  },
+  {
     -- Keep other buffers from opening in tool windows (quickfix, help,
     -- sidebars, panels, ...)
     "stevearc/stickybuf.nvim",
