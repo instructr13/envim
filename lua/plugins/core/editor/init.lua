@@ -68,6 +68,19 @@ return {
     end,
   },
   {
+    "nvim-mini/mini.operators",
+
+    event = "VeryLazy",
+
+    opts = {
+      evaluate = { prefix = "g=" },
+      exchange = { prefix = "cx" },
+      multiply = { prefix = "gm" },
+      replace = { prefix = "cr" },
+      sort = { prefix = "gs" },
+    },
+  },
+  {
     "monaqa/dial.nvim",
 
     lazy = true,
