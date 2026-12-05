@@ -462,7 +462,10 @@ function M.statusline()
     }),
 
     init = function(self)
-      self.qflist = fn.getqflist() or {}
+      local info = fn.getwininfo(api.nvim_get_current_win())[1]
+
+      self.loclist = info and info.loclist == 1
+      self.qflist = self.loclist and fn.getloclist(0) or fn.getqflist() or {}
 
       local idx = 1
 
@@ -492,7 +495,10 @@ function M.statusline()
     },
     {
       provider = function(self)
-        local idx = fn.getqflist({ idx = 0 }).idx
+        local idx = (
+          self.loclist and fn.getloclist(0, { idx = 0 })
+          or fn.getqflist({ idx = 0 })
+        ).idx
 
         if
           #self.qflist > 0
