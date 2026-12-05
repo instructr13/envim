@@ -19,6 +19,16 @@ return {
 
     version = "*",
 
+    dependencies = {
+      {
+        "nvim-mini/mini.extra",
+
+        lazy = true,
+
+        opts = {},
+      },
+    },
+
     opts = function()
       local ik = require("base.utils.keymap").omit(
         "append",
@@ -44,11 +54,13 @@ return {
 
       local ai = require("mini.ai")
       local ts = ai.gen_spec.treesitter
+      local extra = require("mini.extra").gen_ai_spec
 
       return {
         n_lines = 500,
         custom_textobjects = {
-          -- Treesitter queries from nvim-treesitter-textobjects
+          -- Treesitter queries from nvim-treesitter-textobjects. Only the
+          -- languages that define a capture respond to its key
           f = ts({ a = "@function.outer", i = "@function.inner" }),
           c = ts({ a = "@class.outer", i = "@class.inner" }),
           o = ts({
@@ -56,6 +68,17 @@ return {
             i = { "@conditional.inner", "@loop.inner", "@block.inner" },
           }),
           u = ai.gen_spec.function_call(),
+          F = ts({ a = "@call.outer", i = "@call.inner" }),
+          r = ts({ a = "@return.outer", i = "@return.inner" }),
+          -- Only `@statement.outer` exists, so `is` equals `as`
+          s = ts({ a = "@statement.outer", i = "@statement.outer" }),
+          -- Prefer the explicit lhs / rhs over the ambiguous
+          -- `@assignment.inner`
+          ["="] = ts({ a = "@assignment.outer", i = "@assignment.rhs" }),
+          ["+"] = ts({ a = "@assignment.outer", i = "@assignment.lhs" }),
+          e = extra.buffer(),
+          l = extra.line(),
+          D = extra.diagnostic(),
         },
         -- Keep an / in free for Nvim's incremental selection
         mappings = {
