@@ -289,4 +289,13 @@ return {
       C.todo_comment()
     end,
   },
+  {
+    "dirichy/imselect.nvim",
+
+    -- Needs a running IME (driver is auto-detected: fcitx on Linux); without
+    -- one, initialization is skipped
+    event = "VeryLazy",
+
+    opts = {},
+  },
 }

@@ -78,7 +78,7 @@ if not vim.g.vscode then
   end
 end
 
--- foldmethod / foldexpr are set per window when Treesitter or LSP attaches
+-- foldmethod / foldexpr / foldtext are set per window by crease.nvim
 vim.opt.foldlevel = 9999
 vim.opt.foldlevelstart = 9999
 vim.opt.foldtext = ""

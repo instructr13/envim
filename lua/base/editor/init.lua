@@ -57,41 +57,4 @@ function M.cd()
   })
 end
 
-local function apply_fold(win, expr)
-  -- keep 'foldmethod'=diff
-  if vim.wo[win].diff then
-    return
-  end
-
-  vim.wo[win][0].foldmethod = expr and "expr" or "manual"
-  vim.wo[win][0].foldexpr = expr or "0"
-  vim.w[win].managed_fold = expr ~= nil
-end
-
----Set the fold method of `bufnr`, now and whenever a window shows it.
----@param bufnr integer
----@param expr? string 'foldexpr'; nil falls back to manual folds
-function M.set_foldexpr(bufnr, expr)
-  vim.b[bufnr].fold_expr = expr
-
-  for _, win in ipairs(vim.fn.win_findbuf(bufnr)) do
-    apply_fold(win, expr)
-  end
-end
-
--- Window-local fold options are lost for buffers loaded in the background, and
--- stay behind when a window moves on to a buffer without managed folds
-api.nvim_create_autocmd("BufWinEnter", {
-  group = api.nvim_create_augroup("buffer_fold_expr", { clear = true }),
-  callback = function(e)
-    local expr = vim.b[e.buf].fold_expr
-
-    local win = api.nvim_get_current_win()
-
-    if expr or vim.w[win].managed_fold then
-      apply_fold(win, expr)
-    end
-  end,
-})
-
 return M

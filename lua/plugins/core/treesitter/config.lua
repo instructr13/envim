@@ -24,10 +24,6 @@ local function detach(buf)
   if vim.bo[buf].indentexpr:find("nvim-treesitter", 1, true) then
     vim.bo[buf].indentexpr = ""
   end
-
-  if vim.b[buf].fold_expr == "v:lua.vim.treesitter.foldexpr()" then
-    require("base.editor").set_foldexpr(buf)
-  end
 end
 
 local function attach(buf, lang)
@@ -45,11 +41,6 @@ local function attach(buf, lang)
   end
 
   vim.b[buf].ts_attached = true
-
-  -- LSP folding takes precedence (see base.lsp)
-  if not vim.b[buf].lsp_folding and treesitter.query.get(lang, "folds") then
-    require("base.editor").set_foldexpr(buf, "v:lua.vim.treesitter.foldexpr()")
-  end
 
   if treesitter.query.get(lang, "indents") then
     vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"

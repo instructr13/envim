@@ -324,14 +324,6 @@ return {
     end,
   },
   {
-    "OXY2DEV/foldtext.nvim",
-
-    event = "VeryLazy",
-
-    -- Defaults already use Nerd Font icons (conventional-commit kinds)
-    opts = {},
-  },
-  {
     "mcauley-penney/visual-whitespace.nvim",
 
     event = "ModeChanged *:[vV\22]",

@@ -77,13 +77,6 @@ local function on_attach(client, bufnr)
   local keymap =
     require("base.utils.keymap").omit("append", "n", "", { buffer = bufnr })
 
-  -- Prefer LSP folding over Treesitter folding when available
-  if client:supports_method("textDocument/foldingRange", bufnr) then
-    vim.b[bufnr].lsp_folding = true
-
-    require("base.editor").set_foldexpr(bufnr, "v:lua.vim.lsp.foldexpr()")
-  end
-
   if client:supports_method("textDocument/hover", bufnr) then
     keymap("K", function()
       require("pretty_hover").hover()
@@ -156,38 +149,6 @@ local function on_attach(client, bufnr)
   end
 end
 
--- Without a folding server, `vim.lsp.foldexpr()` would leave the window with
--- no folds at all: hand folding back to Treesitter
----@param bufnr integer
----@param client_id integer
-local function restore_folding(bufnr, client_id)
-  if not vim.b[bufnr].lsp_folding then
-    return
-  end
-
-  for _, c in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-    if
-      c.id ~= client_id
-      and c:supports_method("textDocument/foldingRange", bufnr)
-    then
-      return
-    end
-  end
-
-  vim.b[bufnr].lsp_folding = nil
-
-  -- No highlighter means Treesitter was skipped (large file): do not force it
-  local expr
-  if vim.treesitter.highlighter.active[bufnr] then
-    local lang = vim.treesitter.language.get_lang(vim.bo[bufnr].filetype)
-    local ok, folds = pcall(vim.treesitter.query.get, lang or "", "folds")
-
-    expr = ok and folds and "v:lua.vim.treesitter.foldexpr()" or nil
-  end
-
-  require("base.editor").set_foldexpr(bufnr, expr)
-end
-
 function M.setup()
   setup_diagnostic()
   require("base.lsp.code_action").setup_command()
@@ -200,16 +161,6 @@ function M.setup()
 
       if client then
         on_attach(client, e.buf)
-      end
-    end,
-  })
-
-  vim.api.nvim_create_autocmd("LspDetach", {
-    group = vim.api.nvim_create_augroup("UserLspFolding", { clear = true }),
-    callback = function(e)
-      -- Detach also fires when a buffer is wiped out
-      if vim.api.nvim_buf_is_valid(e.buf) then
-        restore_folding(e.buf, e.data.client_id)
       end
     end,
   })
