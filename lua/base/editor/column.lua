@@ -10,11 +10,12 @@ local hl_group = "FadeColumn"
 
 local ns = api.nvim_create_namespace("fade_column")
 
-local state = { alpha = nil, active = false }
+local state = { alpha = nil, active = false, win = nil }
 
+---@return boolean changed
 local function set_hl(alpha)
   if state.alpha == alpha then
-    return
+    return false
   end
 
   state.alpha = alpha
@@ -28,6 +29,8 @@ local function set_hl(alpha)
     hl_group,
     { fg = require("base.colors").blend(bg, fg, alpha) }
   )
+
+  return true
 end
 
 ---@return integer[]
@@ -40,10 +43,12 @@ local function columns(win, buf)
     n = tonumber(n)
 
     if n then
-      if sign == "" then
+      if sign ~= "" then
+        n = tw > 0 and (sign == "+" and tw + n or tw - n) or 0
+      end
+
+      if n > 0 then
         table.insert(result, n)
-      elseif tw > 0 then
-        table.insert(result, sign == "+" and tw + n or tw - n)
       end
     end
   end
@@ -78,25 +83,44 @@ local function current_alpha(win, buf)
   return math.min(1, (width - start) / math.max(1, col - 1 - start))
 end
 
+-- nvim__redraw is private: fall back to a plain redraw if it goes away
+---@param win integer
+local function redraw(win)
+  if
+    not (
+      api.nvim__redraw and pcall(api.nvim__redraw, { win = win, valid = false })
+    )
+  then
+    vim.cmd.redraw()
+  end
+end
+
 local function update()
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
   local alpha = is_target(win, buf) and current_alpha(win, buf) or nil
   local active = alpha ~= nil
+  local changed = active and set_hl(alpha)
 
-  if active then
-    set_hl(alpha)
+  if state.win ~= win and state.win and api.nvim_win_is_valid(state.win) then
+    redraw(state.win)
   end
 
-  if active or state.active then
+  if active ~= state.active or changed or state.win ~= win then
     state.active = active
-    api.nvim__redraw({ win = win, valid = false })
+    redraw(win)
   end
+
+  state.win = win
 end
 
 function M.setup()
   local function hide_native()
     api.nvim_set_hl(0, "ColorColumn", {})
     state.alpha = nil
+
+    if state.active then
+      update()
+    end
   end
 
   require("base.colors").on_change(
@@ -105,13 +129,16 @@ function M.setup()
     { run = true }
   )
 
-  api.nvim_create_autocmd(
-    { "InsertEnter", "InsertLeave", "TextChangedI", "CursorMovedI" },
-    {
-      group = api.nvim_create_augroup("fade_column", { clear = true }),
-      callback = update,
-    }
-  )
+  api.nvim_create_autocmd({
+    "InsertEnter",
+    "InsertLeave",
+    "TextChangedI",
+    "CursorMovedI",
+    "WinEnter",
+  }, {
+    group = api.nvim_create_augroup("fade_column", { clear = true }),
+    callback = update,
+  })
 
   -- Drawn per window / line while redrawing (only for the current window)
   local cols, leftcol, width

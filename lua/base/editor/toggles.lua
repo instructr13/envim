@@ -7,6 +7,7 @@ local M = {}
 ---@class base.editor.Toggle
 ---@field key string Suffix of the <leader>t mapping; also the icon key
 ---@field name string
+---@field normal_only? boolean Needs the normal tier (unavailable in vscode)
 ---@field get fun(): boolean
 ---@field set fun(value: boolean)
 
@@ -19,7 +20,7 @@ local toggles = {
       return vim.wo.wrap
     end,
     set = function(v)
-      vim.wo.wrap = v
+      vim.wo[0][0].wrap = v
     end,
   },
   {
@@ -29,7 +30,7 @@ local toggles = {
       return vim.wo.spell
     end,
     set = function(v)
-      vim.wo.spell = v
+      vim.wo[0][0].spell = v
     end,
   },
   {
@@ -45,7 +46,7 @@ local toggles = {
 
       for _, win in ipairs(vim.api.nvim_list_wins()) do
         if vim.wo[win].number then
-          vim.wo[win].relativenumber = v
+          vim.wo[win][0].relativenumber = v
         end
       end
     end,
@@ -57,7 +58,7 @@ local toggles = {
       return vim.wo.conceallevel > 0
     end,
     set = function(v)
-      vim.wo.conceallevel = v and 2 or 0
+      vim.wo[0][0].conceallevel = v and 2 or 0
     end,
   },
   {
@@ -98,6 +99,7 @@ local toggles = {
   },
   {
     key = "b",
+    normal_only = true,
     name = "current line blame",
     get = function()
       -- Before gitsigns loads, its config still has the default from the spec
@@ -115,6 +117,7 @@ local toggles = {
   },
   {
     key = "i",
+    normal_only = true,
     name = "inline completion",
     get = function()
       return vim.lsp.inline_completion.is_enabled()
@@ -125,6 +128,7 @@ local toggles = {
   },
   {
     key = "g",
+    normal_only = true,
     name = "indent guides",
     -- blink.indent keeps its state in this variable; reading it avoids
     -- loading the plugin
@@ -142,10 +146,16 @@ local toggles = {
       return vim.wo.list
     end,
     set = function(v)
-      vim.wo.list = v
+      vim.wo[0][0].list = v
     end,
   },
 }
+
+if vim.g.vscode then
+  toggles = vim.tbl_filter(function(t)
+    return not t.normal_only
+  end, toggles)
+end
 
 local by_key = {}
 

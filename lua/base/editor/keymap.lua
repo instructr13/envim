@@ -3,7 +3,7 @@
 local keymap = require("base.utils.keymap").keymap
 local constants = require("base.constants.buffers")
 
-keymap("n", "<Space>", "<Nop>", "Leader")
+keymap({ "n", "x" }, "<Space>", "<Nop>", "Leader")
 
 vim.g.mapleader = " "
 vim.g.maplocalleader = ","
@@ -12,13 +12,17 @@ local bufnr_keymap = function(bufnr)
   keymap("n", "<leader>" .. bufnr, function()
     local ok, bufferline = pcall(require, "bufferline")
 
-    if not ok then
-      vim.cmd.b(bufnr)
+    if ok then
+      bufferline.go_to(bufnr)
 
       return
     end
 
-    bufferline.go_to(bufnr)
+    local buf = vim.fn.getbufinfo({ buflisted = 1 })[bufnr]
+
+    if buf then
+      vim.api.nvim_set_current_buf(buf.bufnr)
+    end
   end, "Buffer #" .. bufnr)
 end
 
@@ -29,20 +33,16 @@ end
 local function cycle_buffer(cmd)
   return function()
     if
-      vim.list_contains(
-        constants.window.ignore_buf_change_filetypes,
-        vim.bo.filetype
-      )
+      vim.list_contains(constants.filetypes.ignore_buf_change, vim.bo.filetype)
     then
       return
     end
 
-    pcall(cmd)
+    pcall(vim.cmd, { cmd = cmd, count = vim.v.count1 })
   end
 end
 
-local bnext, bprevious =
-  cycle_buffer(vim.cmd.bnext), cycle_buffer(vim.cmd.bprev)
+local bnext, bprevious = cycle_buffer("bnext"), cycle_buffer("bprevious")
 
 keymap("n", "<Tab>", bnext, "Next Buffer")
 keymap("n", "<S-Tab>", bprevious, "Previous Buffer")
@@ -51,6 +51,10 @@ keymap("n", "[b", bprevious, "Previous Buffer")
 
 -- join lines without moving the cursor (keeps the count, unlike `mzJ`z`)
 keymap("n", "J", function()
+  if not vim.bo.modifiable then
+    return vim.notify("Buffer is not modifiable", vim.log.levels.WARN)
+  end
+
   local view = vim.fn.winsaveview()
 
   vim.cmd.normal({ args = { math.max(vim.v.count1, 2) .. "J" }, bang = true })
@@ -71,9 +75,13 @@ end
 
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("quit_with_q", { clear = true }),
-  pattern = constants.window.quit_with_q.filetypes,
+  pattern = constants.filetypes.quit_with_q,
   callback = function(e)
-    keymap("n", "q", "<cmd>close<cr>", "Quit", { buffer = e.buf })
+    keymap("n", "q", function()
+      if not pcall(vim.cmd.close) then
+        vim.cmd.bdelete()
+      end
+    end, "Quit", { buffer = e.buf, nowait = true })
   end,
 })
 
@@ -85,7 +93,6 @@ keymap(
 )
 
 keymap("c", "<C-f>", "<Nop>", "Disable command-line window")
-keymap("n", "q:", "<Nop>", "Disable command-line window")
 
 keymap("n", "<esc>", function()
   vim.cmd.nohlsearch()
@@ -124,14 +131,10 @@ keymap("n", "|", "<cmd>vsplit<cr>", "Split vertically")
 keymap("i", "<C-BS>", "<C-w>", "Kill word")
 
 keymap("n", "x", function()
-  local at_line_start = vim.api.nvim_win_get_cursor(0)[2] == 0
+  local blank = vim.api.nvim_get_current_line():match("^%s*$")
 
-  if at_line_start and vim.api.nvim_get_current_line():match("^%s*$") then
-    vim.cmd('normal! "_dd$')
-  else
-    vim.cmd("normal! " .. (vim.v.count > 0 and vim.v.count or "") .. '"_x')
-  end
-end, "Delete character without yanking")
+  return vim.v.count == 0 and blank and '"_dd' or '"_x'
+end, "Delete character without yanking", { expr = true })
 
 keymap("x", "x", '"_x', "Delete character without yanking")
 
@@ -153,6 +156,10 @@ leader("bn", "<cmd>enew<cr>", "New buffer")
 leader("Q", "<cmd>qa<cr>", "Quit all")
 
 leader("cw", function()
+  if not vim.bo.modifiable then
+    return vim.notify("Buffer is not modifiable", vim.log.levels.WARN)
+  end
+
   local view = vim.fn.winsaveview()
 
   vim.cmd([[keeppatterns %s/\s\+$//e]])

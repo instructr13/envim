@@ -12,15 +12,30 @@ function M.cd()
     callback = function(e)
       local name = api.nvim_buf_get_name(e.buf)
 
-      if name == "" or vim.bo[e.buf].buftype ~= "" then
+      -- Floating windows are previews (fzf-lua), not the file being opened
+      if
+        name == ""
+        or vim.bo[e.buf].buftype ~= ""
+        or not vim.bo[e.buf].buflisted
+        or api.nvim_win_get_config(0).relative ~= ""
+      then
         return
       end
 
       local file = fs.abspath(name)
       local stat = uv.fs_stat(file)
 
-      if stat == nil or stat.type ~= "file" then
-        return
+      -- `nvim new_file.lua` has no file yet, but its directory is a project
+      if stat then
+        if stat.type ~= "file" then
+          return
+        end
+      else
+        local dir = uv.fs_stat(fs.dirname(file))
+
+        if not (dir and dir.type == "directory") then
+          return
+        end
       end
 
       api.nvim_del_augroup_by_id(augroup)
@@ -28,15 +43,15 @@ function M.cd()
       local root = fs.root(file, ".git")
 
       if root then
-        vim.cmd.cd(root)
+        vim.fn.chdir(root)
 
         return
       end
 
       local cwd = uv.cwd()
 
-      if cwd and fs.normalize(cwd) == vim.env.HOME then
-        vim.cmd.cd(fs.dirname(file))
+      if cwd and fs.normalize(cwd) == fs.normalize(vim.env.HOME) then
+        vim.fn.chdir(fs.dirname(file))
       end
     end,
   })
@@ -50,6 +65,7 @@ local function apply_fold(win, expr)
 
   vim.wo[win][0].foldmethod = expr and "expr" or "manual"
   vim.wo[win][0].foldexpr = expr or "0"
+  vim.w[win].managed_fold = expr ~= nil
 end
 
 ---Set the fold method of `bufnr`, now and whenever a window shows it.
@@ -63,14 +79,17 @@ function M.set_foldexpr(bufnr, expr)
   end
 end
 
--- Window-local fold options are lost for buffers loaded in the background
+-- Window-local fold options are lost for buffers loaded in the background, and
+-- stay behind when a window moves on to a buffer without managed folds
 api.nvim_create_autocmd("BufWinEnter", {
   group = api.nvim_create_augroup("buffer_fold_expr", { clear = true }),
   callback = function(e)
     local expr = vim.b[e.buf].fold_expr
 
-    if expr then
-      apply_fold(api.nvim_get_current_win(), expr)
+    local win = api.nvim_get_current_win()
+
+    if expr or vim.w[win].managed_fold then
+      apply_fold(win, expr)
     end
   end,
 })

@@ -3,15 +3,16 @@ local fn, api = vim.fn, vim.api
 api.nvim_create_autocmd({ "BufWritePre" }, {
   group = api.nvim_create_augroup("mkdirp", { clear = true }),
   pattern = "*",
-  callback = function()
-    local dir = fn.expand("<afile>:p:h")
-
-    if dir:find("[%w-]+:/") == 1 then
+  callback = function(e)
+    -- ":p" would prefix the cwd to schemes like oil-ssh:// before this check
+    if vim.bo[e.buf].buftype ~= "" or e.file:find("^[%w+.-]+://") then
       return
     end
 
+    local dir = fn.fnamemodify(e.file, ":p:h")
+
     if fn.isdirectory(dir) == 0 then
-      fn.mkdir(dir, "p")
+      pcall(fn.mkdir, dir, "p")
     end
   end,
 })
@@ -50,8 +51,18 @@ api.nvim_create_autocmd({ "InsertEnter", "InsertLeave" }, {
   group = api.nvim_create_augroup("relative_numbers", { clear = true }),
   callback = function(e)
     if vim.wo.number then
-      vim.wo.relativenumber = vim.g.relative_numbers
+      vim.wo[0][0].relativenumber = vim.g.relative_numbers
         and e.event == "InsertLeave"
+    end
+  end,
+})
+
+-- Leaving a window mid-Insert must not strand it without relative numbers
+api.nvim_create_autocmd("WinLeave", {
+  group = api.nvim_create_augroup("relative_numbers_restore", { clear = true }),
+  callback = function()
+    if vim.wo.number and vim.g.relative_numbers then
+      vim.wo[0][0].relativenumber = true
     end
   end,
 })
