@@ -1,11 +1,5 @@
 local C = require("plugins.normal.editor.config")
 
-local comment_nodes = {
-  comment = true,
-  line_comment = true,
-  block_comment = true,
-}
-
 return {
   {
     "saghen/blink.cmp",
@@ -17,6 +11,8 @@ return {
     dependencies = {
       -- Loaded by blink's built-in (vim.snippet) snippet source
       "rafamadriz/friendly-snippets",
+      -- Icons for path completion (see blink_kind_icon)
+      "nvim-tree/nvim-web-devicons",
       {
         "xzbdmw/colorful-menu.nvim",
 
@@ -138,7 +134,7 @@ return {
         default = function(_)
           local success, node = pcall(vim.treesitter.get_node)
 
-          if success and node and comment_nodes[node:type()] then
+          if success and node and node:type():find("comment", 1, true) then
             return { "buffer", "lsp", "path" }
           elseif vim.bo.filetype == "lua" then
             return { "lazydev", "lsp", "path", "snippets" }
@@ -213,6 +209,8 @@ return {
   },
   {
     "altermo/ultimate-autopair.nvim",
+
+    branch = "v0.6",
 
     event = { "InsertEnter", "CmdlineEnter" },
 

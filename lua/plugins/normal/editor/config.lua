@@ -54,12 +54,12 @@ function M.tab_init()
   map_multistep({ "i", "s" }, "<Tab>", {
     "vimsnippet_next",
     step_over(closers, 0, "<Right>"),
-  }, { desc = "Next snippet tabstop or step out of pair" })
+  }, { desc = "Next snippet tabstop or step over closing character" })
 
   map_multistep({ "i", "s" }, "<S-Tab>", {
     "vimsnippet_prev",
     step_over(openers, -1, "<Left>"),
-  }, { desc = "Previous snippet tabstop or step into pair" })
+  }, { desc = "Previous snippet tabstop or step back over opening character" })
 end
 
 -- <A-1> .. <A-9>, <A-0>: accept the Nth completion item
@@ -70,8 +70,9 @@ function M.blink_accept_keys()
   for i = 1, 10 do
     keys[("<A-%d>"):format(i % 10)] = {
       function(cmp)
-        cmp.accept({ index = i })
+        return cmp.accept({ index = i })
       end,
+      "fallback",
     }
   end
 
@@ -114,10 +115,19 @@ end
 ---@param direction 1|-1
 function M.blink_mouse_scroll(direction)
   return function(cmp)
+    -- Internal modules: degrade to the default wheel behavior if renamed
+    local ok_menu, menu_mod =
+      pcall(require, "blink.cmp.completion.windows.menu")
+    local ok_docs, docs_mod =
+      pcall(require, "blink.cmp.completion.windows.documentation")
+
+    if not (ok_menu and ok_docs) then
+      return
+    end
+
     local winid = vim.fn.getmousepos().winid
-    local menu = require("blink.cmp.completion.windows.menu").win:get_win()
-    local docs =
-      require("blink.cmp.completion.windows.documentation").win:get_win()
+    local menu = menu_mod.win:get_win()
+    local docs = docs_mod.win:get_win()
 
     if menu and winid == menu then
       -- Scroll the view; the selection (the window's cursor line) only moves
@@ -139,9 +149,11 @@ function M.blink_mouse_scroll(direction)
         local after = vim.api.nvim_win_get_cursor(menu)[1]
 
         if after ~= before then
-          require("blink.cmp.completion.list").select(after, {
-            auto_insert = false,
-          })
+          pcall(function()
+            require("blink.cmp.completion.list").select(after, {
+              auto_insert = false,
+            })
+          end)
         end
       end)
 
@@ -158,7 +170,8 @@ end
 function M.clasp_init()
   local keymap = require("base.utils.keymap").keymap
 
-  keymap({ "n", "i" }, "<C-e>", function()
+  -- Insert only: Normal <C-e> stays the built-in scroll
+  keymap("i", "<C-e>", function()
     require("clasp").wrap("next", function(nodes)
       local n = {}
 

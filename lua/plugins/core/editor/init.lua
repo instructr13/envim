@@ -25,6 +25,8 @@ return {
 
         lazy = true,
 
+        version = "*",
+
         opts = {},
       },
     },
@@ -44,13 +46,12 @@ return {
         { remap = true }
       )
 
-      ik("[", "i?「<cr>」<cr>")
-      ak("[", "a?「<cr>」<cr>")
-
-      ik("<", "i?＜<cr>＞<cr>")
-      ak("<", "a?＜<cr>＞<cr>")
-      ik("{", "i?｛<cr>｝<cr>")
-      ak("{", "a?｛<cr>｝<cr>")
+      ik("[", "i?「<cr>」<cr>", "Inside 「」")
+      ak("[", "a?「<cr>」<cr>", "Around 「」")
+      ik("<", "i?＜<cr>＞<cr>", "Inside ＜＞")
+      ak("<", "a?＜<cr>＞<cr>", "Around ＜＞")
+      ik("{", "i?｛<cr>｝<cr>", "Inside ｛｝")
+      ak("{", "a?｛<cr>｝<cr>", "Around ｛｝")
 
       local ai = require("mini.ai")
       local ts = ai.gen_spec.treesitter
@@ -104,9 +105,9 @@ return {
 
     opts = {
       evaluate = { prefix = "g=" },
-      exchange = { prefix = "cx" },
+      exchange = { prefix = "gX" },
       multiply = { prefix = "gm" },
-      replace = { prefix = "cr" },
+      replace = { prefix = "gR" },
       sort = { prefix = "gs" },
     },
   },
@@ -128,6 +129,16 @@ return {
   },
   {
     "nvim-mini/mini.surround",
+
+    -- `s` is unmapped until this loads, so it must not act as `cl`
+    init = function()
+      require("base.utils.keymap").keymap(
+        { "n", "x" },
+        "s",
+        "<Nop>",
+        "Surround prefix"
+      )
+    end,
 
     keys = {
       { "sa", mode = { "n", "x" }, desc = "Add surrounding" },
@@ -180,10 +191,10 @@ return {
         end,
         desc = "Treesitter Search",
       },
-      "f",
-      "F",
-      "t",
-      "T",
+      { "f", mode = { "n", "x", "o" } },
+      { "F", mode = { "n", "x", "o" } },
+      { "t", mode = { "n", "x", "o" } },
+      { "T", mode = { "n", "x", "o" } },
     },
     opts = {
       modes = {
@@ -211,10 +222,12 @@ return {
     lazy = true,
 
     -- Default mappings of the plugin
-    keys = { "q", "Q", "<C-q>", "cq", "dq", "yq", "##" },
+    keys = { "q", "Q", "<C-q>", "cq", "dq", "yq", "<M-q>" },
 
     opts = {
       lessNotifications = true,
+      -- The default `##` is a prefix of hlslens' `#`
+      mapping = { addBreakPoint = "<M-q>" },
     },
   },
 }
