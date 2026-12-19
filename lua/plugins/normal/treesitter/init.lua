@@ -3,6 +3,14 @@ return {
     "HiPhish/rainbow-delimiters.nvim",
 
     lazy = false,
+
+    init = function()
+      vim.g.rainbow_delimiters = {
+        condition = function(buf)
+          return not require("base.constants.buffers").is_large(buf)
+        end,
+      }
+    end,
   },
   {
     "nvim-treesitter/nvim-treesitter-context",

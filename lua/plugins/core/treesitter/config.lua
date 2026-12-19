@@ -1,6 +1,6 @@
 local M = {}
 
-local api, uv, treesitter = vim.api, vim.uv, vim.treesitter
+local api, treesitter = vim.api, vim.treesitter
 
 -- Parsers installed up front because plugins use them for injections
 local ensure_installed = {
@@ -12,22 +12,39 @@ local ensure_installed = {
 
 local pending, failed = {}, {}
 
-local function is_large(buf)
-  local name = api.nvim_buf_get_name(buf)
-  local stat = name ~= "" and uv.fs_stat(name) or nil
+-- Undo what attach() set up when the filetype changes to an unsupported one
+local function detach(buf)
+  if not vim.b[buf].ts_attached then
+    return
+  end
 
-  return stat ~= nil
-    and stat.size >= require("base.constants.buffers").large_file
+  vim.b[buf].ts_attached = nil
+  pcall(treesitter.stop, buf)
+
+  if vim.bo[buf].indentexpr:find("nvim-treesitter", 1, true) then
+    vim.bo[buf].indentexpr = ""
+  end
+
+  if vim.b[buf].fold_expr == "v:lua.vim.treesitter.foldexpr()" then
+    require("base.editor").set_foldexpr(buf)
+  end
 end
 
 local function attach(buf, lang)
-  if not api.nvim_buf_is_valid(buf) or is_large(buf) then
+  if
+    not api.nvim_buf_is_valid(buf)
+    or require("base.constants.buffers").is_large(buf)
+  then
     return
   end
 
   if not pcall(treesitter.start, buf, lang) then
+    detach(buf)
+
     return
   end
+
+  vim.b[buf].ts_attached = true
 
   -- LSP folding takes precedence (see base.lsp)
   if not vim.b[buf].lsp_folding and treesitter.query.get(lang, "folds") then
@@ -118,6 +135,8 @@ function M.treesitter()
       local lang = treesitter.language.get_lang(args.match)
 
       if not lang or failed[lang] then
+        detach(args.buf)
+
         return
       end
 

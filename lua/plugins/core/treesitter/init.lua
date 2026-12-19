@@ -30,7 +30,7 @@ return {
       },
     },
 
-    opts = {},
+    opts = { use_default_keymaps = false },
   },
   {
     "aaronik/treewalker.nvim",
