@@ -44,10 +44,8 @@ return {
       "nvim-tree/nvim-web-devicons",
     },
 
-    opts = function()
-      return {
-        colors = vim.tbl_values(require("base.colors").palette()),
-      }
+    config = function()
+      C.devicons_colors()
     end,
   },
   {
@@ -116,62 +114,8 @@ return {
   {
     "luukvbaal/statuscol.nvim",
 
-    dependencies = {
-      "lewis6991/gitsigns.nvim",
-    },
-
     opts = function()
-      local builtin = require("statuscol.builtin")
-
-      return {
-        bt_ignore = { "nofile", "terminal" },
-        ft_ignore = { "oil" },
-        relculright = true,
-        segments = {
-          {
-            -- Code action available on the line (base.lsp.code_action)
-            sign = {
-              namespace = { "code_action_sign" },
-              colwidth = 1,
-              maxwidth = 1,
-            },
-            click = "v:lua.ScSa",
-          },
-          {
-            text = { builtin.lnumfunc, " " },
-            click = "v:lua.ScLa",
-          },
-          {
-            sign = {
-              text = { ".*" }, -- extmark signs (vim.diagnostic) have no name
-              auto = true,
-              wrap = true,
-            },
-          },
-          {
-            text = { builtin.foldfunc },
-            click = "v:lua.ScFa",
-          },
-          { text = { " " } },
-          {
-            sign = {
-              namespace = { "gitsigns" },
-              colwidth = 1,
-            },
-            click = "v:lua.ScSa",
-          },
-          { text = { "▏" } },
-        },
-        clickhandlers = {
-          code_action_sign = function(args)
-            if args.button == "l" then
-              require("base.utils.mouse").picker(function()
-                require("tiny-code-action").code_action({})
-              end)()
-            end
-          end,
-        },
-      }
+      return require("plugins.normal.ui.statuscol").opts()
     end,
   },
   {
@@ -194,7 +138,7 @@ return {
     event = { "VeryLazy" },
 
     config = function()
-      C.incline()
+      require("plugins.normal.ui.incline").setup()
     end,
   },
   {
@@ -213,7 +157,7 @@ return {
     },
 
     config = function()
-      C.statusline()
+      require("plugins.normal.ui.statusline").setup()
     end,
   },
   {
@@ -227,73 +171,24 @@ return {
       "nvim-tree/nvim-web-devicons",
     },
 
-    opts = function()
-      -- Set indicator color
-      local function set_indicator_hl()
-        vim.api.nvim_set_hl(0, "TabLineSel", {
-          bg = require("base.colors").palette().red,
-        })
-      end
-
-      require("base.colors").on_change(
-        "bufferline_hl",
-        set_indicator_hl,
-        { run = true }
-      )
-
-      local keymap = require("base.utils.keymap").keymap
-
-      keymap("n", "gb", function()
-        require("bufferline").pick()
-      end, "Pick Buffer")
-
-      keymap(
-        "n",
+    keys = {
+      {
+        "gb",
+        function()
+          require("bufferline").pick()
+        end,
+        desc = "Pick Buffer",
+      },
+      {
         "<leader>bo",
         "<cmd>BufferLineCloseOthers<cr>",
-        "Close other buffers"
-      )
-      keymap("n", "<leader>bp", "<cmd>BufferLineTogglePin<cr>", "Pin buffer")
+        desc = "Close other buffers",
+      },
+      { "<leader>bp", "<cmd>BufferLineTogglePin<cr>", desc = "Pin buffer" },
+    },
 
-      return {
-        highlights = require("base.colors").bufferline_highlights(),
-        options = {
-          close_command = function(bufnr)
-            require("mini.bufremove").delete(bufnr)
-          end,
-          right_mouse_command = "vertical sbuffer %d",
-          indicator = {
-            style = "underline",
-          },
-          diagnostics = "nvim_lsp",
-          diagnostics_indicator = function(count, level)
-            local text = vim.diagnostic.config().signs.text
-            local severity = vim.diagnostic.severity
-
-            if level:match("error") then
-              return text[severity.ERROR] .. count
-            elseif level:match("warning") then
-              return text[severity.WARN] .. count
-            end
-
-            return ""
-          end,
-          get_element_icon = function(element)
-            local icon, hl = require("nvim-web-devicons").get_icon_by_filetype(
-              element.filetype,
-              { default = false }
-            )
-
-            return icon, hl
-          end,
-          always_show_bufferline = false,
-          hover = {
-            enabled = true,
-            delay = 200,
-            reveal = { "close" },
-          },
-        },
-      }
+    opts = function()
+      return require("plugins.normal.ui.bufferline").opts()
     end,
   },
   {
@@ -309,7 +204,7 @@ return {
       spec = {
         { "<leader>b", group = "Buffer" },
         { "<leader>c", group = "Code", mode = { "n", "x" } },
-        { "<leader>f", group = "Find" },
+        { "<leader>f", group = "Find", mode = { "n", "x" } },
         { "<leader>g", group = "Git", mode = { "n", "x" } },
         { "<leader>l", group = "LSP" },
         { "<leader>m", group = "Markdown" },
@@ -338,14 +233,14 @@ return {
 
     event = { "BufReadPre", "BufNewFile" },
 
-    opts = {
-      static = {
-        char = "▏",
-      },
-      scope = {
-        char = "▏",
-      },
-    },
+    opts = function()
+      local bar = require("base.constants.icons").indent_bar
+
+      return {
+        static = { char = bar },
+        scope = { char = bar },
+      }
+    end,
   },
   {
     "y3owk1n/time-machine.nvim",
@@ -388,9 +283,11 @@ return {
 
     event = { "BufReadPost", "BufNewFile" },
 
-    opts = {
-      excluded_filetypes = { "oil", "help", "qf", "fzf", "grug-far" },
-    },
+    opts = function()
+      return {
+        excluded_filetypes = require("base.constants.buffers").filetypes.no_scrollbar,
+      }
+    end,
   },
   {
     "nvim-zh/colorful-winsep.nvim",
@@ -404,7 +301,7 @@ return {
   {
     "Bekaboo/dropbar.nvim",
 
-    event = { "BufReadPost", "BufNewFile", "FileType" },
+    event = { "BufReadPost", "BufNewFile", "FileType", "TermOpen" },
 
     dependencies = { "nvim-tree/nvim-web-devicons" },
 
@@ -419,19 +316,11 @@ return {
     },
 
     opts = function()
-      return C.dropbar()
+      return require("plugins.normal.ui.dropbar").opts()
     end,
 
     config = function(_, opts)
-      require("dropbar").setup(opts)
-      C.set_dropbar_hl()
-
-      -- After dropbar has redefined its own groups
-      require("base.colors").on_change(
-        "dropbar_hl",
-        C.set_dropbar_hl,
-        { schedule = true }
-      )
+      require("plugins.normal.ui.dropbar").setup(opts)
     end,
   },
   {
@@ -447,37 +336,27 @@ return {
 
     event = "ModeChanged *:[vV\22]",
 
-    opts = {
-      match_types = {
-        lead = true,
-        trail = true,
-      },
-      -- Same dot as 'listchars' trail
-      list_chars = {
-        space = "•",
-        lead = "•",
-        trail = "•",
-      },
-      -- No end-of-line marker
-      fileformat_chars = { unix = "", mac = "", dos = "" },
-    },
+    opts = function()
+      local bullet = require("base.constants.icons").bullet
+
+      return {
+        match_types = {
+          lead = true,
+          trail = true,
+        },
+        -- Same dot as 'listchars' trail
+        list_chars = {
+          space = bullet,
+          lead = bullet,
+          trail = bullet,
+        },
+        -- No end-of-line marker
+        fileformat_chars = { unix = "", mac = "", dos = "" },
+      }
+    end,
 
     init = function()
-      -- Whitespace in the selection: dimmed like 'listchars' (NonText) on the
-      -- selection background. Always-visible trailing whitespace uses the
-      -- same look.
-      local function set_hl()
-        local hl = require("base.colors").hl
-
-        vim.api.nvim_set_hl(0, "VisualNonText", {
-          fg = hl("NonText").fg,
-          bg = hl("Visual").bg,
-        })
-        vim.api.nvim_set_hl(0, "Whitespace", { link = "VisualNonText" })
-      end
-
-      -- Also runs after the plugin's own (default) VisualNonText definition
-      require("base.colors").on_change("whitespace_hl", set_hl, { run = true })
+      C.whitespace_hl()
     end,
   },
   {
@@ -495,42 +374,11 @@ return {
     event = "CmdlineEnter",
 
     init = function()
-      -- Defined at startup so tiny-glimmer (VeryLazy) wraps these mappings
-      local function search_key(key)
-        require("base.utils.keymap").keymap("n", key, function()
-          local ok, err = pcall(
-            vim.cmd.normal,
-            { args = { vim.v.count1 .. key .. "zv" }, bang = true }
-          )
-
-          -- E486 and friends: report like the built-in command, not as a
-          -- Lua error
-          if not ok then
-            vim.api.nvim_echo(
-              { { (err:gsub("^Vim[^:]*:", "")), "ErrorMsg" } },
-              true,
-              {}
-            )
-
-            return
-          end
-
-          require("hlslens").start()
-        end, "Search " .. key)
-      end
-
-      for _, key in ipairs({ "n", "N", "*", "#", "g*", "g#" }) do
-        search_key(key)
-      end
+      require("plugins.normal.ui.hlslens").search_keys()
     end,
 
     opts = function()
-      return vim.tbl_extend("error", C.hlslens(), {
-        enable_incsearch = false,
-        calm_down = true,
-        nearest_only = true,
-        nearest_float_when = "never",
-      })
+      return require("plugins.normal.ui.hlslens").opts()
     end,
   },
   {
@@ -548,8 +396,6 @@ return {
     lazy = true,
 
     event = { "VeryLazy" },
-
-    priority = 10,
 
     opts = {
       overwrite = {
@@ -577,25 +423,7 @@ return {
     event = "ModeChanged",
 
     opts = function()
-      -- Same colors as the statusline's mode block
-      local function set_hl()
-        local c = require("base.colors").mode_colors()
-
-        for name, color in pairs({
-          Normal = c.normal,
-          Insert = c.insert,
-          Visual = c.visual,
-          Select = c.visual,
-          Replace = c.replace,
-          Command = c.command,
-          Terminal = c.terminal,
-          TerminalNormal = c.terminal,
-        }) do
-          vim.api.nvim_set_hl(0, name .. "Mode", { fg = color })
-        end
-      end
-
-      require("base.colors").on_change("modicator_hl", set_hl, { run = true })
+      C.modicator_hl()
 
       return { show_warnings = false }
     end,
@@ -605,7 +433,7 @@ return {
 
     lazy = true,
 
-    keys = "V",
+    event = "ModeChanged *:V",
 
     opts = {},
   },

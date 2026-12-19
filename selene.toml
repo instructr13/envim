@@ -2,4 +2,5 @@ std = "vim"
 
 [lints]
 mixed_table = "allow"
+# LuaJIT accepts "\u{XXXX}" (used for icons), selene's Lua 5.1 grammar does not
 bad_string_escape = "allow"
