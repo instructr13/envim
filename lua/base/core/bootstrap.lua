@@ -13,9 +13,6 @@ local plugin_manager_path =
 local M = {}
 
 local function disable_builtin_plugins()
-  vim.g.loaded_tutor_mode_plugin = 1
-  vim.g.loaded_spellfile_plugin = 1
-
   vim.g.loaded_netrw = 1
   vim.g.loaded_netrwSettings = 1
   vim.g.loaded_netrwFileHandlers = 1
@@ -31,16 +28,19 @@ local function bootstrap_plugin_manager()
     return
   end
 
-  local out = fn.system({
-    "git",
-    "clone",
-    "--filter=blob:none",
-    string.format("https://github.com/%s", plugin_manager_repo),
-    "--branch=stable",
-    plugin_manager_path,
-  })
+  local result = vim
+    .system({
+      "git",
+      "clone",
+      "--filter=blob:none",
+      string.format("https://github.com/%s", plugin_manager_repo),
+      "--branch=stable",
+      plugin_manager_path,
+    }, { text = true })
+    :wait()
+  local out = (result.stdout or "") .. (result.stderr or "")
 
-  if vim.v.shell_error ~= 0 then
+  if result.code ~= 0 then
     -- Without a UI nobody can press a key, so getchar() would block forever
     if #vim.api.nvim_list_uis() == 0 then
       vim.api.nvim_echo(
@@ -93,6 +93,7 @@ local function configure_plugin_manager()
           "matchit",
           "matchparen",
           "netrwPlugin",
+          "spellfile",
           "tarPlugin",
           "tutor",
           "zipPlugin",

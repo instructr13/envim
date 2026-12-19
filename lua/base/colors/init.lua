@@ -6,7 +6,9 @@ local M = {}
 M.colorscheme = "catppuccin"
 
 function M.set_colorscheme()
-  vim.cmd.colorscheme(M.colorscheme)
+  if not pcall(vim.cmd.colorscheme, M.colorscheme) then
+    pcall(vim.cmd.colorscheme, "default")
+  end
 end
 
 ---@param color integer|string 0xRRGGBB or "#rrggbb"
@@ -78,7 +80,6 @@ end
 ---@field faint string Inactive indicators
 ---@field border string Separators
 ---@field bar_bg string Background of bars (statusline)
----@field bright_bg string Raised background
 ---@field red string
 ---@field orange string
 ---@field yellow string
@@ -97,7 +98,6 @@ function M.palette()
     faint = c.surface1,
     border = c.surface0,
     bar_bg = c.mantle,
-    bright_bg = c.surface0,
     red = c.red,
     orange = c.peach,
     yellow = c.yellow,

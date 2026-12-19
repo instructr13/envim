@@ -7,13 +7,11 @@ function M.setup()
 
   require("base.core.bootstrap").setup()
 
-  require("base.colors").set_colorscheme()
-
   if not vim.g.vscode then
+    require("base.colors").set_colorscheme()
     require("base.editor.column").setup()
+    require("base.lsp").setup()
   end
-
-  require("base.lsp").setup()
 
   require("base.editor").cd()
 end

@@ -23,11 +23,12 @@ end
 local function normalize(spec)
   spec = type(spec) == "string" and { src = spec } or vim.deepcopy(spec)
 
-  if not spec.src:find("://", 1, true) then
+  if spec.src:find("^[%w._-]+/[%w._-]+$") then
     spec.src = "https://github.com/" .. spec.src
   end
 
-  spec.name = spec.name or spec.src:match("([^/]+)$"):gsub("%.git$", "")
+  spec.src = spec.src:gsub("/+$", "")
+  spec.name = spec.name or spec.src:match("([^/:]+)$"):gsub("%.git$", "")
 
   return spec
 end
@@ -37,7 +38,13 @@ local function setup_plugins()
     return
   end
 
-  local specs = vim.iter(require("vendor.plugins")):map(normalize):totable()
+  local list = require("vendor.plugins")
+
+  if type(list) ~= "table" then
+    return
+  end
+
+  local specs = vim.iter(list):map(normalize):totable()
 
   if #specs == 0 then
     return

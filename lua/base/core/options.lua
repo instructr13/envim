@@ -50,8 +50,8 @@ local function neovide_setup()
 
   local keymap = require("base.utils.keymap").keymap
 
-  keymap("v", "<D-c>", '"+y', "Copy to clipboard")
-  keymap("v", "<C-S-c>", '"+y', "Copy to clipboard")
+  keymap("x", "<D-c>", '"+y', "Copy to clipboard")
+  keymap("x", "<C-S-c>", '"+y', "Copy to clipboard")
   keymap({ "i", "c" }, "<C-S-v>", "<C-r><C-o>+", "Paste from clipboard")
   keymap({ "i", "c" }, "<D-v>", "<C-r><C-o>+", "Paste from clipboard")
   keymap("n", "<C-S-v>", '"+p', "Paste from clipboard")
@@ -102,14 +102,10 @@ vim.opt.showmode = false
 -- Pending keys and the Visual selection size, shown by the statusline
 -- (cmdheight is 0, so there is no room for them elsewhere)
 vim.opt.showcmdloc = "statusline"
-vim.opt.history = 10000
 
-vim.opt.wrapscan = true
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
 vim.opt.infercase = true
-
-vim.opt.inccommand = "nosplit"
 
 vim.opt.textwidth = 80
 vim.opt.colorcolumn = "+1"
@@ -136,7 +132,6 @@ vim.opt.whichwrap = {
   l = true,
 }
 
-vim.opt.hidden = true
 vim.opt.splitbelow = true
 vim.opt.splitright = true
 vim.opt.switchbuf = "useopen"
@@ -200,7 +195,7 @@ vim.opt.fillchars = {
 vim.opt.list = true
 vim.opt.listchars = {
   tab = "  ",
-  trail = "•",
+  trail = require("base.constants.icons").bullet,
   nbsp = "␣",
   precedes = "<",
   extends = ">",
@@ -242,8 +237,6 @@ vim.opt.sessionoptions = {
   "tabpages",
   "terminal",
 }
-
-vim.opt.errorbells = false
 
 vim.opt.exrc = true
 vim.opt.secure = true

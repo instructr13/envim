@@ -14,10 +14,4 @@ function M.leader(mode, prefix, opts)
   return keymap.omit("append", mode, "<leader>" .. prefix, opts)
 end
 
-function M.localleader(mode, prefix, opts)
-  opts = opts or {}
-
-  return keymap.omit("append", mode, "<localleader>" .. prefix, opts)
-end
-
 return M

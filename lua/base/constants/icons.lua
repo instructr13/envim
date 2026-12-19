@@ -47,6 +47,10 @@ M.diagnostics = {
   Ok = "\u{ebb1}",
 }
 
+-- Plain glyphs shared by several UI parts
+M.bullet = "•"
+M.indent_bar = "▏"
+
 -- Statuscolumn sign: a code action is available on the cursor line
 M.code_action = "\u{f140b}"
 
