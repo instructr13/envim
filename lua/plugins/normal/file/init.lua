@@ -8,52 +8,53 @@ return {
 
     opts = function()
       local function parse_output(proc)
-        local result = proc:wait()
+        local ok, result = pcall(proc.wait, proc)
         local ret = {}
-        if result.code == 0 then
+        if ok and result.code == 0 then
           for line in
             vim.gsplit(result.stdout, "\n", { plain = true, trimempty = true })
           do
-            -- Remove trailing slash
-            line = line:gsub("/$", "")
-            ret[line] = true
+            ret[line:gsub("/$", "")] = true
           end
         end
         return ret
       end
 
-      -- build git status cache
+      local function git(args, cwd)
+        local cmd = { "git", "-c", "core.quotepath=off" }
+        vim.list_extend(cmd, args)
+        local ok, proc = pcall(vim.system, cmd, { cwd = cwd, text = true })
+        return ok and proc or nil
+      end
+
+      local empty = { ignored = {}, tracked = {} }
+
       local function new_git_status()
         return setmetatable({}, {
           __index = function(self, key)
-            local ignore_proc = vim.system({
-              "git",
-              "-c",
-              "core.quotepath=off",
-              "ls-files",
-              "--ignored",
-              "--exclude-standard",
-              "--others",
-              "--directory",
-            }, {
-              cwd = key,
-              text = true,
-            })
-            local tracked_proc = vim.system({
-              "git",
-              "-c",
-              "core.quotepath=off",
-              "ls-tree",
-              "HEAD",
-              "--name-only",
-            }, {
-              cwd = key,
-              text = true,
-            })
-            local ret = {
-              ignored = parse_output(ignore_proc),
-              tracked = parse_output(tracked_proc),
-            }
+            local ret = empty
+
+            if vim.fn.executable("git") == 1 and vim.fs.root(key, ".git") then
+              local ignored = git({
+                "ls-files",
+                "--ignored",
+                "--exclude-standard",
+                "--others",
+                "--directory",
+              }, key)
+              local tracked = git({ "ls-tree", "HEAD", "--name-only" }, key)
+              ret = {
+                ignored = ignored and parse_output(ignored) or {},
+                tracked = tracked and parse_output(tracked) or {},
+              }
+              -- unborn HEAD: fall back to the index so staged dotfiles show
+              if next(ret.tracked) == nil then
+                local staged = git({ "ls-files", "--cached" }, key)
+                for path in pairs(staged and parse_output(staged) or {}) do
+                  ret.tracked[path:match("^[^/]+")] = true
+                end
+              end
+            end
 
             rawset(self, key, ret)
             return ret
@@ -62,7 +63,6 @@ return {
       end
 
       local git_status = new_git_status()
-      local detail = false
 
       -- Clear git status cache on refresh
       local refresh = require("oil.actions").refresh
@@ -74,6 +74,13 @@ return {
         orig_refresh(...)
       end
 
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "OilMutationComplete",
+        callback = function()
+          git_status = new_git_status()
+        end,
+      })
+
       return {
         delete_to_trash = true,
         skip_confirm_for_simple_edits = true,
@@ -82,9 +89,9 @@ return {
           ["gd"] = {
             desc = "Toggle file detail view",
             callback = function()
-              detail = not detail
+              vim.w.oil_detail = not vim.w.oil_detail
 
-              if detail then
+              if vim.w.oil_detail then
                 require("oil").set_columns({
                   "icon",
                   "permissions",

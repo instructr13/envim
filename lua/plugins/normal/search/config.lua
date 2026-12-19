@@ -2,13 +2,7 @@ local M = {}
 
 -- Tool windows of plugins in this config, pinned by filetype (in addition to
 -- stickybuf's builtins: qf, help, grug-far, neogit, startuptime, ...)
-local panel_filetypes = {
-  -- diffview.nvim panels
-  "DiffviewFiles",
-  "DiffviewFileHistory",
-  -- time-machine.nvim undo tree
-  "time-machine-list",
-}
+local panel_filetypes = require("base.constants.buffers").filetypes.panel
 
 -- Pinned only when opened as a split, so that using them as the main window
 -- still lets `:edit` replace them
@@ -22,8 +16,11 @@ local function is_normal_win(win)
 end
 
 local function is_split(win)
-  local normal_wins =
-    vim.iter(vim.api.nvim_tabpage_list_wins(0)):filter(is_normal_win):totable()
+  local tab = vim.api.nvim_win_get_tabpage(win)
+  local normal_wins = vim
+    .iter(vim.api.nvim_tabpage_list_wins(tab))
+    :filter(is_normal_win)
+    :totable()
 
   return is_normal_win(win) and #normal_wins > 1
 end

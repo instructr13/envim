@@ -162,9 +162,16 @@ return {
       {
         "<leader>sf",
         function()
-          require("grug-far").open({
-            prefills = { paths = vim.fn.expand("%") },
-          })
+          if vim.bo.buftype ~= "" or vim.api.nvim_buf_get_name(0) == "" then
+            vim.notify("Not a file buffer", vim.log.levels.WARN)
+
+            return
+          end
+
+          -- grug-far splits paths on spaces unless escaped with a backslash
+          local path = vim.fn.expand("%"):gsub(" ", "\\ ")
+
+          require("grug-far").open({ prefills = { paths = path } })
         end,
         desc = "Search and replace in file",
       },

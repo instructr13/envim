@@ -4,6 +4,10 @@ return {
 
     version = "*",
 
+    lazy = true,
+
+    event = { "BufReadPre", "BufNewFile" },
+
     opts = {
       signcolumn = true,
       numhl = false,
@@ -27,7 +31,7 @@ return {
           end
 
           vim.schedule(function()
-            gs.next_hunk()
+            gs.nav_hunk("next")
           end)
 
           return "<Ignore>"
@@ -39,7 +43,7 @@ return {
           end
 
           vim.schedule(function()
-            gs.prev_hunk()
+            gs.nav_hunk("prev")
           end)
 
           return "<Ignore>"
@@ -71,8 +75,8 @@ return {
         leader_keymap("d", gs.diffthis, "Diff This")
         leader_keymap("D", function()
           gs.diffthis("~")
-        end, "Diff Current Buffer")
-        leader_keymap("t", gs.toggle_deleted, "Toggle Deleted")
+        end, "Diff Against Previous Commit")
+        leader_keymap("t", gs.preview_hunk_inline, "Preview Hunk Inline")
         leader_keymap("b", gs.blame, "Blame Buffer")
         leader_keymap("q", function()
           gs.setqflist("all")
@@ -135,13 +139,17 @@ return {
 
     cmd = { "Neogit" },
 
-    init = function()
-      local keymap = require("base.utils.keymap").keymap
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "sindrets/diffview.nvim",
+      "ibhagwan/fzf-lua",
+    },
 
-      keymap("n", "<leader>gg", "<cmd>Neogit<cr>", "Open Neogit")
-      keymap("n", "<leader>gl", "<cmd>Neogit log<cr>", "Git log")
-      keymap("n", "<leader>gc", "<cmd>Neogit commit<cr>", "Git commit")
-    end,
+    keys = {
+      { "<leader>gg", "<cmd>Neogit<cr>", desc = "Open Neogit" },
+      { "<leader>gl", "<cmd>Neogit log<cr>", desc = "Git log" },
+      { "<leader>gc", "<cmd>Neogit commit<cr>", desc = "Git commit" },
+    },
 
     opts = {
       integrations = {
