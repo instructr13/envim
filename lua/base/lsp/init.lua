@@ -15,14 +15,17 @@ local function setup_diagnostic()
       virtual_text = false,
     })
 
-    -- The list is static: drop it once it can be stale or off screen
+    local group = vim.api.nvim_create_augroup(
+      "diagnostic_jump_lines" .. bufnr,
+      { clear = true }
+    )
+
+    -- The list is static: drop it once it can be stale or off screen.
+    -- One callback serves all events, so delete the group, not the autocmd
     vim.api.nvim_create_autocmd(
-      { "CursorMoved", "InsertEnter", "DiagnosticChanged" },
+      { "CursorMoved", "InsertEnter", "DiagnosticChanged", "BufLeave" },
       {
-        group = vim.api.nvim_create_augroup(
-          "diagnostic_jump_lines" .. bufnr,
-          { clear = true }
-        ),
+        group = group,
         buffer = bufnr,
         callback = function(e)
           if
@@ -33,8 +36,7 @@ local function setup_diagnostic()
           end
 
           vim.diagnostic.hide(virt_lines_ns, bufnr)
-
-          return true
+          vim.api.nvim_del_augroup_by_id(group)
         end,
       }
     )
@@ -57,57 +59,6 @@ local function setup_diagnostic()
         [vim.diagnostic.severity.HINT] = "DiagnosticHint",
       },
     },
-  })
-end
-
--- :[range]CodeAction [kind...], the command counterpart of `gra`
-local function setup_code_action_command()
-  local kinds = {
-    "quickfix",
-    "refactor",
-    "refactor.extract",
-    "refactor.inline",
-    "refactor.rewrite",
-    "source",
-    "source.organizeImports",
-    "source.fixAll",
-  }
-
-  vim.api.nvim_create_user_command("CodeAction", function(args)
-    local method = "textDocument/codeAction"
-
-    if vim.tbl_isempty(vim.lsp.get_clients({ bufnr = 0, method = method })) then
-      vim.notify("No LSP client supports code actions", vim.log.levels.WARN)
-
-      return
-    end
-
-    local opts = {}
-
-    if args.range > 0 then
-      local last =
-        vim.api.nvim_buf_get_lines(0, args.line2 - 1, args.line2, true)
-
-      opts.range = {
-        start = { args.line1, 0 },
-        ["end"] = { args.line2, #last[1] },
-      }
-    end
-
-    if #args.fargs > 0 then
-      opts.context = { only = args.fargs }
-    end
-
-    require("tiny-code-action").code_action(opts)
-  end, {
-    range = true,
-    nargs = "*",
-    complete = function(lead)
-      return vim.tbl_filter(function(kind)
-        return vim.startswith(kind, lead)
-      end, kinds)
-    end,
-    desc = "LSP code actions (optionally only the given kinds)",
   })
 end
 
@@ -196,16 +147,6 @@ local function on_attach(client, bufnr)
     keymap("gD", vim.lsp.buf.declaration, "Go To Declaration")
   end
 
-  if client:supports_method("textDocument/documentHighlight", bufnr) then
-    keymap("<a-n>", function()
-      require("illuminate").next_reference({ wrap = true })
-    end, "Next Reference")
-
-    keymap("<a-p>", function()
-      require("illuminate").next_reference({ wrap = true, reverse = true })
-    end, "Previous Reference")
-  end
-
   if client:supports_method("textDocument/inlineCompletion", bufnr) then
     set("i", "<M-l>", function()
       if not vim.lsp.inline_completion.get() then
@@ -235,16 +176,21 @@ local function restore_folding(bufnr, client_id)
 
   vim.b[bufnr].lsp_folding = nil
 
-  local lang = vim.treesitter.language.get_lang(vim.bo[bufnr].filetype)
-  local ok, folds = pcall(vim.treesitter.query.get, lang or "", "folds")
-  local expr = ok and folds and "v:lua.vim.treesitter.foldexpr()"
+  -- No highlighter means Treesitter was skipped (large file): do not force it
+  local expr
+  if vim.treesitter.highlighter.active[bufnr] then
+    local lang = vim.treesitter.language.get_lang(vim.bo[bufnr].filetype)
+    local ok, folds = pcall(vim.treesitter.query.get, lang or "", "folds")
 
-  require("base.editor").set_foldexpr(bufnr, expr or nil)
+    expr = ok and folds and "v:lua.vim.treesitter.foldexpr()" or nil
+  end
+
+  require("base.editor").set_foldexpr(bufnr, expr)
 end
 
 function M.setup()
   setup_diagnostic()
-  setup_code_action_command()
+  require("base.lsp.code_action").setup_command()
   enable_features()
 
   vim.api.nvim_create_autocmd("LspAttach", {

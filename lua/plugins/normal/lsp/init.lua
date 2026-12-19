@@ -16,7 +16,8 @@ return {
     opts = {},
   },
   {
-    -- Only used for its per-server fixes (mason-lspconfig.lsp.*)
+    -- Only used for its per-server fixes (mason-lspconfig.lsp.*) and the
+    -- lspconfig-to-package map (base.tools)
     "mason-org/mason-lspconfig.nvim",
 
     lazy = true,
@@ -108,15 +109,17 @@ return {
     event = { "VeryLazy" },
 
     opts = {
-      show_source = {
-        enabled = true,
+      options = {
+        show_source = {
+          enabled = true,
+        },
+        multilines = {
+          enabled = true,
+        },
+        use_icons_from_diagnostic = true,
+        enable_on_select = true,
+        show_all_diags_on_cursorline = true,
       },
-      multilines = {
-        enabled = true,
-      },
-      use_icons_from_diagnostic = true,
-      enable_on_select = true,
-      show_all_diags_on_cursorline = true,
     },
   },
   {

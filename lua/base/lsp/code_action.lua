@@ -90,6 +90,17 @@ local pending = {}
 
 ---@param buf integer
 local function request(buf)
+  local last = asked[buf]
+
+  -- Moving along the same line of unchanged text needs no new answer
+  if
+    last
+    and last.tick == vim.b[buf].changedtick
+    and last.lnum == vim.api.nvim_win_get_cursor(0)[1] - 1
+  then
+    return
+  end
+
   local timer = timers[buf]
 
   if not timer then
@@ -121,6 +132,18 @@ local function request(buf)
   )
 end
 
+---@param buf integer
+local function stop(buf)
+  clear(buf)
+  pending[buf] = nil
+
+  if timers[buf] then
+    timers[buf]:stop()
+    timers[buf]:close()
+    timers[buf] = nil
+  end
+end
+
 ---Start showing the sign in a buffer; safe to call again for every client
 ---@param buf integer
 function M.attach(buf)
@@ -134,50 +157,60 @@ function M.attach(buf)
     clear = true,
   })
 
+  -- No waiting for 'updatetime': ask as soon as the cursor lands on a line.
   -- The sign belongs to the line it was asked for
-  vim.api.nvim_create_autocmd({ "CursorMoved", "InsertEnter" }, {
-    group = group,
-    buffer = buf,
-    callback = function()
-      local lnum = vim.api.nvim_win_get_cursor(0)[1] - 1
+  vim.api.nvim_create_autocmd(
+    { "CursorMoved", "InsertLeave", "TextChanged", "DiagnosticChanged" },
+    {
+      group = group,
+      buffer = buf,
+      callback = function(e)
+        if buf ~= vim.api.nvim_get_current_buf() then
+          return
+        end
 
-      if not asked[buf] or asked[buf].lnum ~= lnum then
-        clear(buf)
-      end
-    end,
-  })
+        local lnum = vim.api.nvim_win_get_cursor(0)[1] - 1
+
+        if asked[buf] and asked[buf].lnum ~= lnum then
+          clear(buf)
+        end
+
+        -- Code actions depend on the diagnostics of the line
+        if e.event == "DiagnosticChanged" then
+          asked[buf] = nil
+        end
+
+        request(buf)
+      end,
+    }
+  )
+
+  request(buf)
 
   vim.api.nvim_create_autocmd("LspDetach", {
     group = group,
     buffer = buf,
-    callback = function()
-      clear(buf)
+    callback = function(e)
+      for _, c in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
+        if
+          c.id ~= e.data.client_id
+          and c:supports_method("textDocument/codeAction", buf)
+        then
+          return
+        end
+      end
+
+      stop(buf)
+      vim.b[buf].code_action_sign = nil
+      vim.api.nvim_del_augroup_by_id(group)
     end,
   })
-
-  -- No waiting for 'updatetime': ask as soon as the cursor lands on a line
-  vim.api.nvim_create_autocmd({ "CursorMoved", "InsertLeave", "TextChanged" }, {
-    group = group,
-    buffer = buf,
-    callback = function()
-      request(buf)
-    end,
-  })
-
-  request(buf)
 
   vim.api.nvim_create_autocmd("BufUnload", {
     group = group,
     buffer = buf,
     callback = function()
-      asked[buf] = nil
-      pending[buf] = nil
-
-      if timers[buf] then
-        timers[buf]:stop()
-        timers[buf]:close()
-        timers[buf] = nil
-      end
+      stop(buf)
     end,
   })
 end
@@ -188,5 +221,46 @@ require("base.colors").on_change("code_action_hl", function()
     fg = require("base.colors").palette().muted,
   })
 end, { run = true })
+
+local kinds = {
+  "quickfix",
+  "refactor",
+  "refactor.extract",
+  "refactor.inline",
+  "refactor.rewrite",
+  "source",
+  "source.organizeImports",
+  "source.fixAll",
+}
+
+-- :[range]CodeAction [kind...], the command counterpart of `gra`
+function M.setup_command()
+  vim.api.nvim_create_user_command("CodeAction", function(args)
+    local method = "textDocument/codeAction"
+
+    if vim.tbl_isempty(vim.lsp.get_clients({ bufnr = 0, method = method })) then
+      vim.notify("No LSP client supports code actions", vim.log.levels.WARN)
+
+      return
+    end
+
+    local opts = { range = require("base.utils.range").from_command(args) }
+
+    if #args.fargs > 0 then
+      opts.context = { only = args.fargs }
+    end
+
+    require("tiny-code-action").code_action(opts)
+  end, {
+    range = true,
+    nargs = "*",
+    complete = function(lead)
+      return vim.tbl_filter(function(kind)
+        return vim.startswith(kind, lead)
+      end, kinds)
+    end,
+    desc = "LSP code actions (optionally only the given kinds)",
+  })
+end
 
 return M

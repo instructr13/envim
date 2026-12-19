@@ -112,31 +112,76 @@ end
 
 function M.lint_setup()
   local lint = require("lint")
-
-  lint.linters_by_ft = linters_by_ft()
-
-  require("base.tools").on_install(function()
-    lint.linters_by_ft = linters_by_ft()
-  end)
+  local ready, scheduled, pending = false, false, {}
 
   local function executable(linter)
+    if type(linter) == "function" then
+      linter = linter()
+    end
+
+    if type(linter) ~= "table" then
+      return false
+    end
+
     local cmd = type(linter.cmd) == "function" and linter.cmd() or linter.cmd
 
     return type(cmd) == "string" and vim.fn.executable(cmd) == 1
   end
 
-  local function try_lint()
-    local names = vim
-      .iter(lint.linters_by_ft[vim.bo.filetype] or {})
-      :filter(function(name)
-        local linter = lint.linters[name]
+  local function run(buf)
+    if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then
+      return
+    end
 
-        return linter ~= nil and executable(linter)
+    local names = vim
+      .iter(vim.split(vim.bo[buf].filetype, ".", { plain = true }))
+      :map(function(ft)
+        return lint.linters_by_ft[ft] or {}
+      end)
+      :flatten()
+      :filter(function(name)
+        return executable(lint.linters[name])
       end)
       :totable()
 
     if #names > 0 then
-      lint.try_lint(names, { ignore_errors = true })
+      vim.api.nvim_buf_call(buf, function()
+        lint.try_lint(names, { ignore_errors = true })
+      end)
+    end
+  end
+
+  -- Scanning installed tools is slow, so it runs after the first redraw
+  local function build()
+    lint.linters_by_ft = linters_by_ft()
+
+    require("base.tools").on_install(function()
+      lint.linters_by_ft = linters_by_ft()
+    end)
+
+    ready = true
+
+    for _, buf in ipairs(pending) do
+      run(buf)
+    end
+
+    pending = {}
+  end
+
+  local function try_lint(args)
+    local buf = args and args.buf or vim.api.nvim_get_current_buf()
+
+    if ready then
+      return run(buf)
+    end
+
+    if not vim.list_contains(pending, buf) then
+      table.insert(pending, buf)
+    end
+
+    if not scheduled then
+      scheduled = true
+      vim.defer_fn(build, 0)
     end
   end
 
@@ -154,21 +199,9 @@ function M.conform_init()
   vim.opt.formatexpr = [[v:lua.require("conform").formatexpr()]]
 
   vim.api.nvim_create_user_command("Format", function(args)
-    local range = nil
-
-    if args.count ~= -1 then
-      local end_line =
-        vim.api.nvim_buf_get_lines(0, args.line2 - 1, args.line2, true)[1]
-
-      range = {
-        start = { args.line1, 0 },
-        ["end"] = { args.line2, end_line:len() },
-      }
-    end
-
     require("conform").format({
       async = true,
-      range = range,
+      range = require("base.utils.range").from_command(args),
       filter = M.lsp_format_filter(),
     })
   end, { range = true })
@@ -179,14 +212,8 @@ function M.conform_init()
       filter = M.lsp_format_filter(),
     }, function(err)
       if not err then
-        local mode = vim.api.nvim_get_mode().mode
-
-        if vim.startswith(string.lower(mode), "v") then
-          vim.api.nvim_feedkeys(
-            vim.api.nvim_replace_termcodes("<Esc>", true, false, true),
-            "n",
-            true
-          )
+        if vim.fn.mode():find("^[vV\22]") then
+          vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "n", true)
         end
       end
     end)
@@ -199,6 +226,8 @@ function M.conform_init()
     else
       vim.g.disable_autoformat = true
     end
+
+    vim.cmd.redrawstatus()
   end, {
     desc = "Disable format-on-save",
     bang = true,
@@ -207,6 +236,7 @@ function M.conform_init()
   vim.api.nvim_create_user_command("FormatEnable", function()
     vim.b.disable_autoformat = false
     vim.g.disable_autoformat = false
+    vim.cmd.redrawstatus()
   end, {
     desc = "Re-enable format-on-save",
   })

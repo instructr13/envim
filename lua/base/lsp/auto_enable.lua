@@ -106,14 +106,22 @@ local function resolve(name)
   return bins
 end
 
+-- Globbing the runtime path is repeated by every scan: refreshed by `enable`
+---@type string[]?
+local candidates_cache
+
 ---@return string[]
 local function candidates()
-  return vim
-    .iter(tools.runtime_names("lsp/*.lua"))
-    :filter(function(name)
-      return not deny[name]
-    end)
-    :totable()
+  if not candidates_cache then
+    candidates_cache = vim
+      .iter(tools.runtime_names("lsp/*.lua"))
+      :filter(function(name)
+        return not deny[name]
+      end)
+      :totable()
+  end
+
+  return candidates_cache
 end
 
 ---@return string[]
@@ -144,28 +152,64 @@ function M.available_servers()
   return servers
 end
 
+-- blink.cmp loads on InsertEnter, too late for the `initialize` request
+local capabilities_set = false
+
+local function set_capabilities()
+  if capabilities_set then
+    return
+  end
+
+  local ok, blink = pcall(require, "blink.cmp")
+
+  if ok then
+    capabilities_set = true
+    vim.lsp.config("*", { capabilities = blink.get_lsp_capabilities() })
+  end
+end
+
+-- Servers enabled here, to turn off those that are no longer available
+---@type table<string, true>
+local enabled = {}
+
 local function enable_available()
+  local available = M.available_servers()
   local servers = vim
-    .iter(M.available_servers())
+    .iter(available)
     :filter(function(name)
       return not vim.lsp.is_enabled(name)
     end)
     :totable()
 
-  for _, name in ipairs(servers) do
-    -- mason-lspconfig ships fixes for some servers
-    local ok, fix = pcall(require, "mason-lspconfig.lsp." .. name)
+  local keep = vim.iter(available):fold({}, function(acc, name)
+    acc[name] = true
 
-    if ok and type(fix) == "table" then
+    return acc
+  end)
+
+  for name in pairs(enabled) do
+    if not keep[name] then
+      enabled[name] = nil
+      vim.lsp.enable(name, false)
+    end
+  end
+
+  for _, name in ipairs(servers) do
+    local fix = tools.server_fix(name)
+
+    if fix then
       vim.lsp.config(name, fix)
     end
 
     if overrides[name] then
       vim.lsp.config(name, overrides[name])
     end
+
+    enabled[name] = true
   end
 
   if #servers > 0 then
+    set_capabilities()
     vim.lsp.enable(servers)
   end
 end
@@ -203,6 +247,7 @@ function M.enable()
   end
 
   running = true
+  candidates_cache = nil
 
   resolve_all(function()
     running = false

@@ -43,7 +43,8 @@ function M.is_executable(bin, executables)
     return vim.fn.executable(bin) == 1
   end
 
-  return executables[bin] == true
+  -- The scan also lists directories and non-executable files
+  return executables[bin] == true and vim.fn.executable(bin) == 1
 end
 
 local function registry()
@@ -54,7 +55,7 @@ end
 
 local install_callbacks = {}
 
----Run `callback` after a Mason package was installed (new executables).
+---Run `callback` after a Mason package was installed or uninstalled.
 ---@param callback fun()
 function M.on_install(callback)
   local reg = registry()
@@ -64,16 +65,16 @@ function M.on_install(callback)
   end
 
   if #install_callbacks == 0 then
-    reg:on(
-      "package:install:success",
-      vim.schedule_wrap(function()
-        executables_cache = nil
+    local refresh = vim.schedule_wrap(function()
+      executables_cache = nil
 
-        for _, cb in ipairs(install_callbacks) do
-          cb()
-        end
-      end)
-    )
+      for _, cb in ipairs(install_callbacks) do
+        cb()
+      end
+    end)
+
+    reg:on("package:install:success", refresh)
+    reg:on("package:uninstall:success", refresh)
   end
 
   table.insert(install_callbacks, callback)
@@ -104,22 +105,44 @@ function M.package_bins(spec)
   return vim.tbl_keys(spec.bin or {})
 end
 
+local server_packages
+
 ---Executables provided by the Mason package of an lspconfig server.
 ---@param server string
 ---@return string[]
 function M.server_bins(server)
   local reg = registry()
-  local ok, mappings = pcall(function()
-    return require("mason-lspconfig").get_mappings().lspconfig_to_package
-  end)
 
-  if not reg or not ok then
+  if not reg then
     return {}
   end
+
+  if not server_packages then
+    local ok, mappings = pcall(function()
+      return require("mason-lspconfig").get_mappings().lspconfig_to_package
+    end)
+
+    if not ok then
+      return {}
+    end
+
+    server_packages = mappings
+  end
+
+  local mappings = server_packages
 
   local has_pkg, pkg = pcall(reg.get_package, mappings[server] or "")
 
   return has_pkg and M.package_bins(pkg.spec) or {}
+end
+
+---mason-lspconfig ships config fixes for some servers.
+---@param server string
+---@return table?
+function M.server_fix(server)
+  local ok, fix = pcall(require, "mason-lspconfig.lsp." .. server)
+
+  return ok and type(fix) == "table" and fix or nil
 end
 
 -- Mason language names that differ from Nvim filetypes
@@ -186,7 +209,7 @@ function M.tools_by_filetype(opts)
       and not (opts.deny or {})[name]
       and vim.list_contains(spec.categories, opts.category)
       and vim.iter(M.package_bins(spec)):any(function(bin)
-        return executables[bin]
+        return M.is_executable(bin, executables)
       end)
     then
       for _, language in ipairs(spec.languages or {}) do
